@@ -1,5 +1,7 @@
 # DataRounds
 
+**Live site: [cag-lab.github.io/datarounds](https://cag-lab.github.io/datarounds/)**
+
 Ask questions of a dataset and get a plan, well-commented Python that runs in your browser, the results, and a walkthrough of what they mean. Built as a teaching tool for medical students learning biostatistics and Python.
 
 > **Not for clinical use.** AI-written analyses can be wrong even when the code runs. Check the method, its assumptions and the interpretation before relying on any result.
@@ -44,16 +46,45 @@ Do not upload identifiable patient data unless your institution has approved bot
 
 The whole app is one file, `index.html`, with no build step. `.nojekyll` tells Pages to serve files as they are.
 
-## Run locally
+## Download and run it on your own computer
+
+You don't need to install anything to use the [live site](https://cag-lab.github.io/datarounds/). Run it locally if you want to change the code or keep using it offline after the first load.
+
+You need [Python 3](https://www.python.org/downloads/) (any recent version) to serve the page, and an internet connection the first time so the browser can download Pyodide and the AI provider can be reached.
+
+### 1. Get the files
+
+**Option A: download a ZIP (no Git needed)**
+
+1. On this repository's GitHub page, click the green **Code** button, then **Download ZIP**.
+2. Unzip it. You'll get a folder called `datarounds-main`.
+
+**Option B: clone with Git**
 
 ```bash
 git clone https://github.com/cag-lab/datarounds
-cd datarounds
-python3 -m http.server 8000
-# open http://localhost:8000
 ```
 
-Opening `index.html` directly from disk may not work because browsers restrict web workers on `file://` pages.
+### 2. Start a local web server
+
+Open a terminal (macOS: Terminal; Windows: PowerShell or Command Prompt), go into the folder, and start Python's built-in server:
+
+```bash
+cd datarounds          # or: cd datarounds-main  (if you downloaded the ZIP)
+python3 -m http.server 8000
+```
+
+On Windows, use `python` (or `py`) in place of `python3` if `python3` isn't recognised.
+
+### 3. Open it
+
+Go to **http://localhost:8000** in Chrome, Edge, Firefox or Safari. Press `Ctrl+C` in the terminal to stop the server when you're done.
+
+Double-clicking `index.html` to open it from disk usually won't work: browsers block the background worker that runs Python on `file://` pages, so the page needs to be served as above.
+
+### Editing it
+
+Everything lives in `index.html`: the styles, the tutor prompts (`systemPrompt()`), the sample datasets (`SAMPLES`) and the demo answer. Edit the file, save it and refresh the browser. There's no build step.
 
 ## Limitations
 
