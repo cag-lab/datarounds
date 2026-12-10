@@ -19,6 +19,7 @@
   --ink:light-dark(#0f2a2e,#e3f1ef);--muted:light-dark(#4f6b6e,#9cb8b5);
   --teal:light-dark(#0b7a75,#3cc4b9);--deep:light-dark(#064e4b,#7fe0d7);--tint:light-dark(#e2f2f0,#143236);
   --coral:light-dark(#c2410c,#ff8a5c);--coraltint:light-dark(#fff1ea,#2c1a12);
+  --amber:light-dark(#9a5b00,#f5b942);--ambertint:light-dark(#fff7e3,#2a2110);
   --code:light-dark(#f6faf9,#0e2023);--shadow:0 1px 2px rgb(6 78 75/.06),0 8px 24px rgb(6 78 75/.06)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -91,7 +92,7 @@ details.peek summary{cursor:pointer;color:var(--teal);font-weight:600;min-height
 .hero{padding:clamp(8px,4vh,48px) 0 8px}
 .hero h1{font-size:clamp(30px,4.2vw,46px);line-height:1.06;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance;color:var(--deep);font-weight:800}
 .hero p{max-width:62ch;color:var(--muted);margin:0 0 22px;font-size:17px}
-.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 26px;padding:0;list-style:none}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 26px;padding:0;list-style:none}
 .steps li{padding:14px;border-radius:14px;background:var(--panel);border:1px solid var(--line);font-size:14px;color:var(--muted)}
 .steps b{display:block;color:var(--ink);font-size:15px;margin-bottom:2px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -126,6 +127,20 @@ textarea.edit{display:block;width:100%;min-height:360px;border:0;padding:14px 16
 .out img{display:block;max-width:100%;height:auto;margin:10px 0;border-radius:10px;border:1px solid var(--line);background:#fff}
 .out.err{border-left-color:var(--coral)}
 .out.err pre{background:var(--coraltint);color:var(--coral)}
+.rv{margin:12px 0;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel)}
+.rv .rvh{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}
+.rv .rvh svg{flex:none}
+.rv p{margin:4px 0 0;font-size:14px;max-width:72ch}
+.rv ul{margin:8px 0 0;padding-left:18px;font-size:14px;max-width:72ch}
+.rv li{margin:6px 0}
+.rv .fixit{display:block;color:var(--muted);font-size:13px}
+.sev{font-size:11px;font-weight:700;padding:1px 6px;border-radius:5px;margin-right:6px;white-space:nowrap;background:var(--tint);color:var(--deep)}
+.sev.medium{background:var(--ambertint);color:var(--amber)}
+.sev.high{background:var(--coraltint);color:var(--coral)}
+.rv-pass{border-color:color-mix(in srgb,var(--teal) 45%,var(--line))}.rv-pass .rvh{color:var(--deep)}
+.rv-concerns{border-color:color-mix(in srgb,var(--amber) 45%,var(--line));background:var(--ambertint)}.rv-concerns .rvh{color:var(--amber)}
+.rv-fail{border-color:color-mix(in srgb,var(--coral) 50%,var(--line));background:var(--coraltint)}.rv-fail .rvh{color:var(--coral)}
+.rvprev{font-size:13px;color:var(--muted);margin:10px 0 0;padding:8px 12px;border-radius:10px;background:var(--panel)}
 .read{margin-top:14px;padding-top:6px;border-top:1px solid var(--line)}
 .wait{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:15px;padding:6px 0}
 .spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--teal);animation:rot .8s linear infinite}
@@ -159,6 +174,7 @@ dialog::backdrop{background:rgb(6 30 30/.45)}
 .keynote{font-size:13px;background:var(--panel);border-radius:10px;padding:10px 12px;color:var(--muted)}
 
 @media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}.data{border-right:0;border-bottom:1px solid var(--line)}.cols{max-height:200px}}
+@media(max-width:1200px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.steps{grid-template-columns:minmax(0,1fr)}.q{max-width:95%}.provs{grid-template-columns:minmax(0,1fr)}.top .pill .lt{display:none}.btn .lt{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -204,7 +220,7 @@ dialog::backdrop{background:rgb(6 30 30/.45)}
         <textarea id="q" rows="1" placeholder="Ask a question about your data…" aria-label="Your question"></textarea>
         <button class="btn pri" id="askBtn" type="submit" disabled>Ask</button>
       </form>
-      <p class="hint">Teach mode: you'll get a plan, commented Python that runs here, the output, then a walkthrough of the results. Edit the code and re-run it to experiment.</p>
+      <p class="hint">Teach mode: you'll get a plan, commented Python that runs here, the output (checked first by an independent AI reviewer), then a walkthrough of the results. Edit the code and re-run it to experiment.</p>
     </div>
   </main>
 </div>
@@ -240,6 +256,8 @@ dialog::backdrop{background:rgb(6 30 30/.45)}
       <label class="field"><span>API key</span><input type="password" id="key" autocomplete="off" spellcheck="false"><small id="keyHelp"></small></label>
       <label class="field" id="fModel"><span>Model</span><input type="text" id="model" spellcheck="false"><small>Any model name your key can use.</small></label>
     </div>
+    <label class="field" id="fRevModel"><span id="revLabel">Reviewer model (optional)</span><input type="text" id="revModel" spellcheck="false"><small>Leave blank to use the same one. A different model gives a more independent second opinion.</small></label>
+    <label class="prov" style="margin:12px 0"><input type="checkbox" id="revOn"> Have an independent reviewer check every output before it's shown</label>
     <div id="fAzure">
       <label class="field"><span>Endpoint</span><input type="url" id="azEnd" placeholder="https://your-resource.openai.azure.com" spellcheck="false"></label>
       <label class="field"><span>Deployment name</span><input type="text" id="azDep" spellcheck="false"></label>
@@ -529,12 +547,86 @@ const DEMO_INTERP = `## Reading the results
 2. If the CI were −0.9 to −0.1, would you call the drug clinically useful?
    Answer: It's statistically significant, but the end near zero (−0.1) is below a typical meaningful difference, so the evidence for a *clinically important* benefit is weak.`;
 
+/* Demo mode's canned review, consistent with the demo analysis's real output. */
+const DEMO_REVIEW = JSON.stringify({
+  verdict: "pass",
+  summary: "A Welch t-test suits a continuous outcome in two randomised groups, and the printed numbers are internally consistent (n = 112 + 114 = 240 − 14 excluded; the CI contains the mean difference; the small p-value matches a CI that excludes zero).",
+  issues: [
+    {severity: "low", issue: "Complete-case analysis drops 14 patients (6%) without checking whether missingness differs by arm.", fix: "Cross-tabulate missing week-12 HbA1c by arm before trusting the comparison."},
+    {severity: "low", issue: "In an RCT, ANCOVA adjusting for baseline HbA1c is usually more precise than a change score.", fix: "Fit hba1c_12wk ~ arm + baseline_hba1c with statsmodels OLS as a sensitivity analysis."}
+  ]
+});
+
+/* ---------- Independent reviewer ----------
+   A second, separate AI call that never sees the tutor's conversation.
+   It gets only the question, dataset summary, code and output, and
+   checks the result before the student sees it. */
+const REVIEW_SYS = `You are an independent statistical reviewer checking an analysis before a medical student sees it. You did not write this code: be sceptical, specific and fair.
+
+Check:
+1. Does the code actually answer the question asked, using the right variables?
+2. Is the method appropriate for the outcome type, the design (randomised or observational, paired or independent) and the sample size?
+3. Is the output plausible and internally consistent? For example: counts add up to the dataset size minus stated exclusions; values sit in valid ranges (p-values 0 to 1, proportions 0 to 1, SDs positive); every confidence interval contains its point estimate; p-values agree with whether the CI excludes the null; the effect's direction matches the group means; no NaN or infinite results are reported as findings.
+4. Were the method's assumptions checked, and missing data handled and reported?
+5. Red flags: analysing an ID column, data leakage, silently dropping many rows, multiple testing without comment, causal language for non-randomised exposures, or figures that can't show what's claimed.
+
+You can't see figures, only how many were made. Don't penalise style.
+
+Reply with ONLY a JSON object, no other text:
+{"verdict": "pass" | "concerns" | "fail", "summary": "one or two sentences", "issues": [{"severity": "high" | "medium" | "low", "issue": "what is wrong", "fix": "how to fix it"}]}
+
+Use "pass" when the result is sound (minor low-severity suggestions are fine), "concerns" when it's usable but a student must know the caveats, and "fail" only when the result is wrong or misleading enough that it should be corrected before a student sees it. Give at most 5 issues.`;
+
+function reviewRequest(t) {
+  const rows = $("#share").checked ? `\nSAMPLE ROWS (first ${nRows()}, identifier-like columns removed):\n${sampleRowsCsv()}\n` : "";
+  return `QUESTION: ${t.q}
+
+DATASET: ${S.ds.name}
+SCHEMA (aggregate statistics only): ${JSON.stringify(sharedSchema())}
+${rows}
+CODE:
+\`\`\`python
+${t.code}
+\`\`\`
+
+OUTPUT:
+\`\`\`
+${(t.result.out || "(no printed output)").slice(0, 6000)}
+\`\`\`
+${t.result.err ? "WARNINGS:\n```\n" + t.result.err.slice(0, 1500) + "\n```\n" : ""}Figures produced: ${t.result.figs.length}`;
+}
+function parseReview(text) {
+  // Models sometimes wrap JSON in prose or code fences: take the outermost {...}.
+  const a = text.indexOf("{"), b = text.lastIndexOf("}");
+  try {
+    const j = JSON.parse(text.slice(a, b + 1));
+    const verdict = ["pass", "concerns", "fail"].includes(j.verdict) ? j.verdict : "concerns";
+    const issues = (Array.isArray(j.issues) ? j.issues : []).slice(0, 5).map(i => ({
+      severity: ["high", "medium", "low"].includes(i.severity) ? i.severity : "medium",
+      issue: String(i.issue || ""), fix: String(i.fix || "")
+    })).filter(i => i.issue);
+    return {verdict, summary: String(j.summary || ""), issues};
+  } catch (_) {
+    return {verdict: "unparsed", summary: text.trim().slice(0, 800), issues: []};
+  }
+}
+async function review(t) {
+  const text = await llm("review", {system: REVIEW_SYS, messages: [{role: "user", content: reviewRequest(t)}], model: S.cfg.revModel});
+  return parseReview(text);
+}
+const reviseNotes = rv => rv.issues.map(i => `- [${i.severity}] ${i.issue}${i.fix ? " Suggested fix: " + i.fix : ""}`).join("\n");
+const revisePrompt = rv => `An independent reviewer checked the output of your code and judged it "${rv.verdict}": ${rv.summary}
+${reviseNotes(rv)}
+
+Revise the analysis to address these points. Briefly say what you changed and why, then give the corrected complete script, in the same Plan / code / What the code does structure.`;
+
 /* ---------- State ---------- */
 const S = {
   ready: false, busy: false, ds: null, schema: null, turns: [], convo: [], seq: 0,
   cfg: {
     prov: store.get("prov", "demo"), key: store.get("key", ""), model: store.get("model", ""),
-    azEnd: store.get("azEnd", ""), azDep: store.get("azDep", ""), azVer: store.get("azVer", "2024-10-21")
+    azEnd: store.get("azEnd", ""), azDep: store.get("azDep", ""), azVer: store.get("azVer", "2024-10-21"),
+    revModel: store.get("revModel", ""), review: store.get("review", "1") === "1"
   }
 };
 const DEFAULT_MODEL = {anthropic: "claude-sonnet-5-5", openai: "gpt-5"};
@@ -647,7 +739,7 @@ Code rules:
 - If the columns can't answer the question, say so, suggest what data would be needed, and still give code that explores what is possible.
 This is a teaching tool, not for clinical decisions.`;
 }
-const interpPrompt = (r, edited) => `Here is the output from running ${edited ? "the student's edited version of the code:\n```python\n" + edited + "\n```\nOutput" : "your code"}:
+const interpPrompt = (r, edited, rv) => `${rv && rv.verdict !== "unavailable" ? `An independent reviewer checked this output and judged it "${rv.verdict}": ${rv.summary}\n${reviseNotes(rv)}\nThe student can see the reviewer's notes. Acknowledge any medium or high severity points honestly in your interpretation.\n\n` : ""}Here is the output from running ${edited ? "the student's edited version of the code:\n```python\n" + edited + "\n```\nOutput" : "your code"}:
 \`\`\`
 ${(r.out || "(no printed output)").slice(0, 6000)}
 \`\`\`
@@ -677,25 +769,29 @@ function history() {
   while (h.length && h[0].role !== "user") h = h.slice(1);
   return h;
 }
-async function llm(kindOf) {
+async function llm(kindOf, o = {}) {
+  // o.system / o.messages / o.model override the tutor defaults (used by the reviewer).
   const c = S.cfg;
-  if (c.prov === "demo") { await new Promise(r => setTimeout(r, 700)); return kindOf === "interp" ? DEMO_INTERP : DEMO_RESPONSE; }
+  if (c.prov === "demo") { await new Promise(r => setTimeout(r, 700)); return kindOf === "interp" ? DEMO_INTERP : kindOf === "review" ? DEMO_REVIEW : DEMO_RESPONSE; }
   if (!c.key) throw new Error("Add your API key in Settings first.");
-  const msgs = history();
+  const msgs = o.messages || history();
+  const sys = o.system || systemPrompt();
   let r, j;
   try {
     if (c.prov === "anthropic") {
       r = await fetch("https://api.anthropic.com/v1/messages", {method: "POST",
         headers: {"content-type": "application/json", "x-api-key": c.key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true"},
-        body: JSON.stringify({model: c.model || DEFAULT_MODEL.anthropic, max_tokens: 4096, system: systemPrompt(), messages: msgs})});
+        body: JSON.stringify({model: o.model || c.model || DEFAULT_MODEL.anthropic, max_tokens: 4096, system: sys, messages: msgs})});
     } else {
+      // For Azure, the reviewer "model" is a deployment name.
+      const dep = c.prov === "azure" ? (o.model || c.azDep) : "";
       const url = c.prov === "azure"
-        ? `${c.azEnd.replace(/\/+$/, "")}/openai/deployments/${encodeURIComponent(c.azDep)}/chat/completions?api-version=${encodeURIComponent(c.azVer)}`
+        ? `${c.azEnd.replace(/\/+$/, "")}/openai/deployments/${encodeURIComponent(dep)}/chat/completions?api-version=${encodeURIComponent(c.azVer)}`
         : "https://api.openai.com/v1/chat/completions";
       const headers = {"content-type": "application/json"};
       if (c.prov === "azure") headers["api-key"] = c.key; else headers.Authorization = "Bearer " + c.key;
-      const body = {messages: [{role: "system", content: systemPrompt()}, ...msgs]};
-      if (c.prov === "openai") body.model = c.model || DEFAULT_MODEL.openai;
+      const body = {messages: [{role: "system", content: sys}, ...msgs]};
+      if (c.prov === "openai") body.model = o.model || c.model || DEFAULT_MODEL.openai;
       r = await fetch(url, {method: "POST", headers, body: JSON.stringify(body)});
     }
   } catch (e) {
@@ -724,21 +820,33 @@ async function generate(t) {
     const text = await llm("code");
     say("assistant", text);
     Object.assign(t, splitCode(text));
-    t.edited = false; t.result = null; t.interp = null;
+    t.edited = false; t.result = null; t.interp = null; t.review = null;
     if (!t.code) { t.phase = "done"; renderTurn(t); setBusy(false); return; }
     await run(t, true);
   } catch (e) { t.phase = "failed"; t.error = e.message; renderTurn(t); setBusy(false); }
 }
 async function run(t, auto) {
-  setBusy(true); t.phase = "running"; renderTurn(t);
+  setBusy(true); t.phase = "running"; t.review = null; renderTurn(t);
   const r = await py({code: t.code});
   t.result = r; t.ran = true;
   if (!r.ok) { t.phase = "done"; renderTurn(t); setBusy(false); return; }
+  if (S.cfg.review) {
+    // The output stays hidden until the reviewer has looked at it.
+    t.phase = "reviewing"; renderTurn(t);
+    try { t.review = await review(t); }
+    catch (e) { t.review = {verdict: "unavailable", summary: e.message, issues: []}; }
+    // A "fail" on a fresh answer gets one automatic revision; after that, show what we have.
+    if (auto && t.review.verdict === "fail" && !t.revised) {
+      t.revised = true; t.firstReview = t.review;
+      say("user", revisePrompt(t.review));
+      return generate(t);
+    }
+  }
   if (auto) await interpret(t, null); else { t.phase = "done"; renderTurn(t); setBusy(false); }
 }
 async function interpret(t, editedCode) {
   setBusy(true); t.phase = "reading"; renderTurn(t);
-  say("user", interpPrompt(t.result, editedCode));
+  say("user", interpPrompt(t.result, editedCode, t.review));
   try { t.interp = await llm("interp"); say("assistant", t.interp); t.phase = "done"; }
   catch (e) { t.error = e.message; t.phase = "done"; }
   renderTurn(t); setBusy(false);
@@ -788,7 +896,12 @@ function turnHtml(t) {
       ${t.editing ? `<textarea class="edit" spellcheck="false" aria-label="Edit code">${esc(t.code)}</textarea>` : `<pre><code class="language-python">${hl(t.code)}</code></pre>`}</div>`;
   }
   if (t.phase === "running") h += wait("Running in your browser…");
-  if (t.result) {
+  if (t.phase === "reviewing") h += wait("Output ready. An independent reviewer is checking it before you see it…");
+  if (t.result && t.phase !== "reviewing") {
+    if (t.firstReview && t.firstReview !== t.review) h += `<p class="rvprev"><b>Revised after review.</b> The reviewer rejected the first version: ${esc(t.firstReview.summary)} The tutor rewrote the analysis; this is the new version.</p>`;
+    h += reviewHtml(t.review, t);
+  }
+  if (t.result && t.phase !== "reviewing") {
     const r = t.result;
     if (r.ok) {
       h += `<div class="out"><div class="lbl">Output</div>${r.out ? `<pre>${esc(r.out)}</pre>` : ""}${r.err ? `<pre class="small">${esc(r.err)}</pre>` : ""}${r.figs.map((f, i) => `<img alt="Figure ${i + 1} from the analysis" src="data:image/png;base64,${f}">`).join("")}${!r.out && !r.figs.length ? `<p class="small">The code ran but printed nothing.</p>` : ""}</div>`;
@@ -804,6 +917,21 @@ function turnHtml(t) {
   if (t.error && t.phase === "done") h += `<p class="errmsg">${esc(t.error)}</p>`;
   return h + "</div>";
 }
+const RV_ICON = {
+  pass: '<path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+  concerns: '<path d="M8 2l6.5 11.5h-13z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 6.5v3M8 11.5v.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  fail: '<circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'
+};
+function reviewHtml(rv, t) {
+  if (!rv) return "";
+  const title = {pass: "Reviewer: looks reasonable", concerns: "Reviewer: read with caution", fail: "Reviewer: likely wrong or misleading", unavailable: "Review unavailable", unparsed: "Reviewer notes"}[rv.verdict];
+  const icon = RV_ICON[rv.verdict] || RV_ICON.concerns;
+  const issues = rv.issues.length ? `<ul>${rv.issues.map(i => `<li><span class="sev ${i.severity}">${i.severity}</span>${esc(i.issue)}${i.fix ? `<span class="fixit">Fix: ${esc(i.fix)}</span>` : ""}</li>`).join("")}</ul>` : "";
+  const note = rv.verdict === "unavailable" ? `<p>${esc(rv.summary)} The output below has not been independently checked.</p>` : rv.summary ? `<p>${esc(rv.summary)}</p>` : "";
+  const act = (rv.verdict === "concerns" || rv.verdict === "fail") && t.phase === "done"
+    ? `<div class="acts" style="justify-content:flex-start;margin-top:10px"><button class="btn sm" data-a="address" type="button" ${S.busy ? "disabled" : ""}>Ask the tutor to address these</button></div>` : "";
+  return `<div class="rv rv-${rv.verdict}" role="status"><div class="rvh"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">${icon}</svg>${title}</div>${note}${issues}${act}</div>`;
+}
 function renderTurn(t) {
   const el = document.querySelector(`[data-turn="${t.id}"]`);
   if (el) el.innerHTML = turnHtml(t); else renderThread();
@@ -815,7 +943,7 @@ function renderThread() {
     th.innerHTML = `<section class="hero">
       <h1>Ask your data a question. Get the answer and the code behind it.</h1>
       <p>DataRounds writes a plan and well-commented Python for each question. It runs the code right here and walks you through the results the way a statistician would on rounds.</p>
-      <ol class="steps"><li><b>1 · Plan</b>Which test, and why it fits your question.</li><li><b>2 · Code</b>Commented Python that runs in this browser.</li><li><b>3 · Results</b>Effect sizes, CIs, assumptions, caveats.</li></ol>
+      <ol class="steps"><li><b>1 · Plan</b>Which test, and why it fits your question.</li><li><b>2 · Code</b>Commented Python that runs in this browser.</li><li><b>3 · Review</b>A second AI checks the output before you see it.</li><li><b>4 · Results</b>Effect sizes, CIs, assumptions, caveats.</li></ol>
       <h2>${S.ds ? "Try asking" : "Loading a sample dataset…"}</h2>
       <div class="chips">${chips.map(c => `<button class="chip" type="button" data-q="${esc(c)}">${esc(c)}</button>`).join("")}</div>
     </section>`;
@@ -828,7 +956,7 @@ function scrollToTurn(t) { const el = document.querySelector(`[data-turn="${t.id
 function setBusy(b) {
   S.busy = b;
   $("#askBtn").disabled = b || !S.ready || !S.ds;
-  document.querySelectorAll("[data-a=run],[data-a=fix],[data-a=reinterp],.sample").forEach(x => x.disabled = b);
+  document.querySelectorAll("[data-a=run],[data-a=fix],[data-a=reinterp],[data-a=address],.sample").forEach(x => x.disabled = b);
   $("#file").disabled = b;
   $("#expBtn").disabled = b || !S.turns.some(t => t.code);
 }
@@ -847,6 +975,7 @@ function notebook() {
   S.turns.filter(t => t.code).forEach(t => {
     cells.push(md(`## ${t.q}\n\n${(t.before || "").trim()}`));
     cells.push(code(t.code, t.result));
+    if (t.review && t.review.verdict !== "unavailable") cells.push(md(`### Independent review: ${t.review.verdict}\n\n${t.review.summary}\n\n${t.review.issues.map(i => `- **${i.severity}:** ${i.issue}${i.fix ? ` *Fix:* ${i.fix}` : ""}`).join("\n")}`.trim()));
     if ((t.after || "").trim()) cells.push(md(t.after.trim()));
     if (t.interp) cells.push(md(t.interp.trim()));
   });
@@ -858,6 +987,7 @@ const nbName = () => "datarounds_" + (S.ds.file || "session").replace(/\.\w+$/, 
 function openSettings() {
   const c = S.cfg, f = $("#setForm");
   f.querySelector(`input[value="${c.prov}"]`).checked = true;
+  $("#revModel").value = c.revModel; $("#revOn").checked = c.review;
   $("#key").value = c.key; $("#model").value = c.model; $("#azEnd").value = c.azEnd; $("#azDep").value = c.azDep; $("#azVer").value = c.azVer;
   syncSettings(); $("#setDlg").showModal();
 }
@@ -865,6 +995,8 @@ function syncSettings() {
   const p = $("#setForm").querySelector("input[name=prov]:checked").value;
   $("#fDemo").hidden = p !== "demo"; $("#fKey").hidden = p === "demo"; $("#fAzure").hidden = p !== "azure"; $("#fModel").hidden = p === "azure";
   $("#model").placeholder = DEFAULT_MODEL[p] || "";
+  $("#fRevModel").hidden = p === "demo";
+  $("#revLabel").textContent = p === "azure" ? "Reviewer deployment (optional)" : "Reviewer model (optional)";
   $("#keyHelp").textContent = {anthropic: "From console.anthropic.com → API keys.", openai: "From platform.openai.com → API keys.", azure: "From your Azure OpenAI resource → Keys and Endpoint."}[p] || "";
 }
 function saveSettings() {
@@ -872,7 +1004,9 @@ function saveSettings() {
   c.prov = $("#setForm").querySelector("input[name=prov]:checked").value;
   c.key = $("#key").value.trim(); c.model = $("#model").value.trim();
   c.azEnd = $("#azEnd").value.trim(); c.azDep = $("#azDep").value.trim(); c.azVer = $("#azVer").value.trim() || "2024-10-21";
-  for (const k of ["prov", "key", "model", "azEnd", "azDep", "azVer"]) store.set(k, c[k]);
+  c.revModel = $("#revModel").value.trim(); c.review = $("#revOn").checked;
+  for (const k of ["prov", "key", "model", "azEnd", "azDep", "azVer", "revModel"]) store.set(k, c[k]);
+  store.set("review", c.review ? "1" : "0");
   $("#provLabel").textContent = PROV_NAME[c.prov];
 }
 
@@ -909,6 +1043,7 @@ $("#thread").addEventListener("click", async e => {
   if (a === "run") { if (t.editing) commitEdit(t); t.needsReinterp = t.edited; await run(t, false); }
   if (a === "fix") await fix(t);
   if (a === "retry") { S.convo = S.convo.filter((m, i, arr) => !(i === arr.length - 1 && m.role === "user")); say("user", t.q); await generate(t); }
+  if (a === "address") { t.firstReview = t.review; say("user", revisePrompt(t.review)); await generate(t); }
   if (a === "reinterp") { t.needsReinterp = false; await interpret(t, t.code); }
 });
 function commitEdit(t) {
