@@ -14,8 +14,9 @@ Ask questions of a dataset and get a plan, well-commented Python that runs in yo
 2. **Ask a question** in plain language, e.g. *"Did the drug lower HbA1c more than placebo?"*
 3. **Get a plan and commented code.** The tutor names the outcome, exposure and method, then writes a script split into numbered, explained sections.
 4. **Run it in the browser.** Python (pandas, SciPy, statsmodels, matplotlib) runs locally through [Pyodide](https://pyodide.org). Output and plots appear inline.
-5. **Read the results.** The tutor interprets effect sizes, 95% CIs, p-values and assumption checks, then asks two "check yourself" questions.
-6. **Experiment.** Edit the code and re-run it, ask the tutor to fix errors, or export the session as a Jupyter notebook for Colab.
+5. **Independent review.** Before the output is shown, a second AI call checks it. That reviewer never sees the tutor's conversation, only the question, dataset summary, code and output. It looks at whether the method fits, whether the numbers are internally consistent (counts add up, CIs contain their estimates, p-values agree with CIs) and whether there are red flags such as analysing an ID column. Its verdict (looks reasonable, read with caution, or likely wrong) appears above the output. If it judges a fresh answer likely wrong, the tutor revises the analysis once automatically. You can point the reviewer at a different model in Settings for a more independent second opinion, or turn it off.
+6. **Read the results.** The tutor interprets effect sizes, 95% CIs, p-values and assumption checks, then asks two "check yourself" questions.
+7. **Experiment.** Edit the code and re-run it, ask the tutor to fix errors, or export the session as a Jupyter notebook for Colab.
 
 ## Use it
 
@@ -36,7 +37,8 @@ Your key is kept in `sessionStorage`, so it is cleared when the tab closes, and 
 - By default the AI sees only **column names, types and summary statistics** (mean, SD, min, median, max, missing counts, category counts).
 - Values in columns that look like **free text or identifiers** are never sent.
 - Users can opt in to share up to 20 sample rows, with identifier-like columns removed.
-- Questions and code outputs are sent to the AI provider you configure.
+- Questions and code outputs are sent to the AI provider you configure. The reviewer receives the same information as the tutor.
+- The reviewer is another AI, not a statistician: it catches many errors but can miss some, and it can't see figures.
 
 Do not upload identifiable patient data unless your institution has approved both this setup and the AI provider.
 
