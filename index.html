@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DataRounds</title>
+<meta name="description" content="Ask questions of your data and get well-commented Python that runs in your browser. A teaching tool for medical students.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, clinical, precise: a teaching instrument, not a toy.
+   IDEA: a ward-round chart: data on the left, the case discussion on the right.
+   PICTURE: the working tool itself: dataset panel + tutor thread with live code.
+   COLOUR and TYPE: white field, deep teal ink and controls, one coral accent for warnings; Figtree + JetBrains Mono.
+   LAYOUT: sticky header, two columns (data | thread) that stack below 900px. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0b1a1c);--panel:light-dark(#f1f7f6,#102528);--line:light-dark(#d6e6e4,#1f3c40);
+  --ink:light-dark(#0f2a2e,#e3f1ef);--muted:light-dark(#4f6b6e,#9cb8b5);
+  --teal:light-dark(#0b7a75,#3cc4b9);--deep:light-dark(#064e4b,#7fe0d7);--tint:light-dark(#e2f2f0,#143236);
+  --coral:light-dark(#c2410c,#ff8a5c);--coraltint:light-dark(#fff1ea,#2c1a12);
+  --code:light-dark(#f6faf9,#0e2023);--shadow:0 1px 2px rgb(6 78 75/.06),0 8px 24px rgb(6 78 75/.06)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+.mono,pre,code,textarea.edit{font-family:"JetBrains Mono",ui-monospace,monospace}
+
+/* header */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px max(4vw,16px);background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.01em;color:var(--deep);margin-right:auto}
+.brand svg{width:34px;height:34px}
+.pill{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);padding:6px 12px;border:1px solid var(--line);border-radius:99px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--coral)}
+.pill.ok .dot{background:var(--teal)}
+.pill.busy .dot{animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{border-color:var(--teal)}
+.btn.pri{background:var(--teal);border-color:var(--teal);color:light-dark(#fff,#062a28)}
+.btn.pri:hover{background:var(--deep)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+
+/* banner */
+.banner{display:flex;gap:14px;align-items:flex-start;padding:12px max(4vw,16px);background:var(--coraltint);border-bottom:1px solid color-mix(in srgb,var(--coral) 30%,transparent);font-size:15px}
+.banner b{color:var(--coral)}
+.banner p{margin:0;flex:1;max-width:110ch}
+.x{border:0;background:none;min-width:44px;min-height:44px;font-size:22px;line-height:1;color:var(--muted);margin:-10px -10px -10px 0}
+
+/* layout */
+.layout{display:grid;grid-template-columns:minmax(280px,360px) minmax(0,1fr);min-height:calc(100vh - 140px)}
+.data{background:var(--panel);border-right:1px solid var(--line);padding:24px max(2vw,16px)}
+.data h2,.chat h2{font-size:13px;font-weight:600;color:var(--muted);margin:0 0 12px}
+.drop{display:block;border:1.5px dashed color-mix(in srgb,var(--teal) 55%,var(--line));border-radius:14px;padding:22px 16px;text-align:center;background:var(--bg);cursor:pointer;transition:border-color .15s,background .15s}
+.drop:hover,.drop.over{border-color:var(--teal);background:var(--tint)}
+.drop strong{display:block;color:var(--deep);font-size:16px}
+.drop span{font-size:14px;color:var(--muted)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.small{font-size:14px;color:var(--muted)}
+.samples{display:grid;gap:8px;margin:10px 0 22px}
+.sample{text-align:left;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);min-height:44px}
+.sample b{display:block;font-size:15px}
+.sample span{font-size:13px;color:var(--muted)}
+.sample[aria-pressed=true]{border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+.ds{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:var(--shadow)}
+.ds h3{margin:0;font-size:17px;overflow-wrap:anywhere}
+.ds .dims{font-size:14px;color:var(--muted);margin:2px 0 10px}
+.cols{list-style:none;margin:0;padding:0;max-height:300px;overflow:auto;border-top:1px solid var(--line)}
+.cols li{display:flex;gap:8px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.cols .nm{flex:1;font-family:"JetBrains Mono",monospace;font-size:13px;overflow-wrap:anywhere}
+.tag{font-size:12px;padding:1px 7px;border-radius:6px;background:var(--tint);color:var(--deep);white-space:nowrap}
+.tag.txt{background:var(--coraltint);color:var(--coral)}
+.miss{font-size:12px;color:var(--muted);white-space:nowrap}
+.priv{margin-top:16px;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--bg)}
+.priv label{display:flex;gap:10px;align-items:center;font-size:15px;font-weight:600;min-height:44px}
+.priv input[type=checkbox]{width:20px;height:20px;accent-color:var(--teal)}
+.priv input[type=number]{width:64px;min-height:36px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
+.priv p{margin:6px 0 0;font-size:13px;color:var(--muted)}
+.priv p.warn{color:var(--coral)}
+details.peek{margin-top:12px;font-size:14px}
+details.peek summary{cursor:pointer;color:var(--teal);font-weight:600;min-height:32px}
+
+/* chat */
+.chat{display:flex;flex-direction:column;padding:24px max(3vw,16px) 0;min-width:0}
+.thread{flex:1;display:flex;flex-direction:column;gap:28px;padding-bottom:24px;max-width:900px;width:100%;margin:0 auto}
+.hero{padding:clamp(8px,4vh,48px) 0 8px}
+.hero h1{font-size:clamp(30px,4.2vw,46px);line-height:1.06;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance;color:var(--deep);font-weight:800}
+.hero p{max-width:62ch;color:var(--muted);margin:0 0 22px;font-size:17px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 26px;padding:0;list-style:none}
+.steps li{padding:14px;border-radius:14px;background:var(--panel);border:1px solid var(--line);font-size:14px;color:var(--muted)}
+.steps b{display:block;color:var(--ink);font-size:15px;margin-bottom:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:9px 14px;font-size:15px;min-height:44px;text-align:left}
+.chip:hover{border-color:var(--teal);background:var(--tint)}
+.q{align-self:flex-end;max-width:85%;background:var(--teal);color:light-dark(#fff,#062a28);padding:12px 16px;border-radius:16px 16px 4px 16px;font-weight:500;overflow-wrap:anywhere}
+.tutor{border:1px solid var(--line);border-radius:16px;padding:18px clamp(14px,2.5vw,24px);background:var(--bg);box-shadow:var(--shadow)}
+.who{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--teal);margin-bottom:6px}
+.md h3{font-size:19px;margin:18px 0 6px;color:var(--deep)}
+.md h4{font-size:16px;margin:16px 0 4px}
+.md h3:first-child,.md h4:first-child{margin-top:4px}
+.md p{margin:8px 0;max-width:72ch}
+.md ul,.md ol{margin:8px 0;padding-left:22px;max-width:72ch}
+.md li{margin:4px 0}
+.md code{background:var(--tint);padding:1px 5px;border-radius:5px;font-size:.9em}
+.md pre{background:var(--code);padding:12px;border-radius:10px;font-size:13px}
+.md pre code{background:none;padding:0}
+.codebox{margin:14px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--code)}
+.codehead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 8px 6px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+.codehead .fn{font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--muted);margin-right:auto}
+.codebox pre{margin:0;padding:14px 16px;font-size:13.5px;line-height:1.6;max-height:560px;overflow:auto;tab-size:4}
+textarea.edit{display:block;width:100%;min-height:360px;border:0;padding:14px 16px;font-size:13.5px;line-height:1.6;background:var(--code);resize:vertical;tab-size:4}
+.token.comment{color:light-dark(#3d7a6f,#8fc9bd);font-style:italic}
+.token.string,.token.triple-quoted-string{color:light-dark(#a3410a,#ffb38a)}
+.token.keyword,.token.builtin{color:light-dark(#064e4b,#7fe0d7);font-weight:500}
+.token.number,.token.boolean{color:light-dark(#7a3eb1,#d3a8ff)}
+.token.function{color:light-dark(#0b5cad,#8cc4ff)}
+.token.operator,.token.punctuation{color:var(--muted)}
+.out{margin:12px 0;border-left:3px solid var(--teal);padding:4px 0 4px 14px}
+.out .lbl{font-size:13px;font-weight:600;color:var(--muted);margin-bottom:6px}
+.out pre{margin:0;background:var(--panel);border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.5;max-height:420px;overflow:auto}
+.out img{display:block;max-width:100%;height:auto;margin:10px 0;border-radius:10px;border:1px solid var(--line);background:#fff}
+.out.err{border-left-color:var(--coral)}
+.out.err pre{background:var(--coraltint);color:var(--coral)}
+.read{margin-top:14px;padding-top:6px;border-top:1px solid var(--line)}
+.wait{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:15px;padding:6px 0}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--teal);animation:rot .8s linear infinite}
+@keyframes rot{to{transform:rotate(1turn)}}
+.note{font-size:13px;color:var(--muted);margin-top:10px}
+.errmsg{color:var(--coral);background:var(--coraltint);padding:10px 14px;border-radius:10px;font-size:15px}
+.compose{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 18px);padding:20px 0 16px;max-width:900px;width:100%;margin:0 auto}
+.compose form{display:flex;gap:10px;align-items:flex-end;border:1px solid var(--line);border-radius:16px;padding:8px;background:var(--bg);box-shadow:var(--shadow)}
+.compose form:focus-within{border-color:var(--teal)}
+.compose textarea{flex:1;border:0;resize:none;min-height:44px;max-height:180px;padding:10px;font-size:16px;background:transparent;outline:none}
+.hint{font-size:13px;color:var(--muted);margin:8px 4px 0}
+.hint a{color:var(--teal)}
+footer{border-top:1px solid var(--line);padding:18px max(4vw,16px);font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 24px}
+footer b{color:var(--ink)}
+
+/* dialogs */
+dialog{border:1px solid var(--line);border-radius:18px;padding:0;width:min(560px,calc(100vw - 24px));background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgb(0 0 0/.25)}
+dialog::backdrop{background:rgb(6 30 30/.45)}
+.dlg{padding:22px clamp(16px,4vw,28px)}
+.dlg h2{margin:0 0 6px;font-size:24px;color:var(--deep)}
+.dlg p{margin:8px 0;color:var(--muted)}
+.field{display:grid;gap:4px;margin:12px 0}
+.field span{font-size:14px;font-weight:600}
+.field input,.field select{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;width:100%}
+.field small{font-size:13px;color:var(--muted)}
+.provs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.prov{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;min-height:48px;font-weight:600;font-size:15px}
+.prov:has(input:checked){border-color:var(--teal);background:var(--tint)}
+.prov input{accent-color:var(--teal);width:18px;height:18px}
+.acts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:18px}
+.keynote{font-size:13px;background:var(--panel);border-radius:10px;padding:10px 12px;color:var(--muted)}
+
+@media(max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}.data{border-right:0;border-bottom:1px solid var(--line)}.cols{max-height:200px}}
+@media(max-width:600px){.steps{grid-template-columns:minmax(0,1fr)}.q{max-width:95%}.provs{grid-template-columns:minmax(0,1fr)}.top .pill .lt{display:none}.btn .lt{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="10" fill="var(--teal)"/><path d="M6 22h6l3-8 4 14 3-9h3" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="27" y="20" width="3" height="10" rx="1" fill="#fff"/><rect x="31.5" y="14" width="3" height="16" rx="1" fill="#fff" opacity=".8"/></svg>
+    DataRounds
+  </div>
+  <span class="pill busy" id="pystat" role="status"><span class="dot"></span><span id="pytext">Starting Python…</span></span>
+  <button class="btn sm" id="expBtn" type="button" disabled>Notebook<span class="lt">&nbsp;export</span></button>
+  <button class="btn sm" id="setBtn" type="button"><span id="provLabel">Demo mode</span></button>
+</header>
+
+<div class="banner" id="phi" role="note">
+  <p><b>Patient data:</b> don't upload identifiable patient information (names, MRNs, dates of birth, addresses) unless your institution has approved this setup. Your file is analysed in this browser, but your questions, column summaries and any rows you choose to share go to the AI provider you configure.</p>
+  <button class="x" id="phiX" type="button" aria-label="Dismiss">×</button>
+</div>
+
+<div class="layout">
+  <aside class="data" aria-label="Your data">
+    <h2>Your data</h2>
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept=".csv,.tsv,.txt,.xlsx">
+      <strong>Drop a CSV or Excel file</strong>
+      <span>or click to browse. It stays on this computer.</span>
+    </label>
+    <p class="small" style="margin:16px 0 0">Or practise on a synthetic dataset:</p>
+    <div class="samples" id="samples"></div>
+    <div id="dsbox"></div>
+    <div class="priv">
+      <label><input type="checkbox" id="share"> Also share the first <input type="number" id="nrows" min="1" max="20" value="5" aria-label="Number of rows"> rows</label>
+      <p id="privnote">Off: the AI sees only column names, types and summary statistics. Values in free-text or ID-like columns are never sent.</p>
+    </div>
+  </aside>
+
+  <main class="chat">
+    <div class="thread" id="thread" aria-live="polite"></div>
+    <div class="compose">
+      <form id="askf">
+        <textarea id="q" rows="1" placeholder="Ask a question about your data…" aria-label="Your question"></textarea>
+        <button class="btn pri" id="askBtn" type="submit" disabled>Ask</button>
+      </form>
+      <p class="hint">Teach mode: you'll get a plan, commented Python that runs here, the output, then a walkthrough of the results. Edit the code and re-run it to experiment.</p>
+    </div>
+  </main>
+</div>
+
+<footer>
+  <span><b>Not for clinical use.</b> An educational tool: AI-written analyses can be wrong even when the code runs.</span>
+  <span>Python runs in your browser via Pyodide.</span>
+  <span>Your API key is kept only in this browser tab.</span>
+</footer>
+
+<dialog id="firstDlg">
+  <div class="dlg">
+    <h2>Before you start</h2>
+    <p>DataRounds is a teaching tool. It is not for clinical decisions or patient care.</p>
+    <p>The AI writes the analysis code, and code can run cleanly and still be the wrong analysis. Check the method, its assumptions and the interpretation, ideally with a statistician, before you rely on a result or publish it.</p>
+    <p>Only use identifiable patient data if your institution has approved both this setup and the AI provider you connect.</p>
+    <div class="acts"><button class="btn pri" id="ackBtn" type="button">I understand</button></div>
+  </div>
+</dialog>
+
+<dialog id="setDlg">
+  <form class="dlg" id="setForm" method="dialog">
+    <h2>Connect an AI</h2>
+    <p>Bring your own API key. It goes straight from this browser to the provider. No DataRounds server ever sees it.</p>
+    <div class="provs" role="radiogroup" aria-label="Provider">
+      <label class="prov"><input type="radio" name="prov" value="demo"> Demo (no key)</label>
+      <label class="prov"><input type="radio" name="prov" value="anthropic"> Anthropic Claude</label>
+      <label class="prov"><input type="radio" name="prov" value="openai"> OpenAI</label>
+      <label class="prov"><input type="radio" name="prov" value="azure"> Azure OpenAI</label>
+    </div>
+    <div id="fDemo"><p class="keynote">Demo mode replays one prepared tutor answer (HbA1c change by arm) on the Diabetes trial dataset. The code really runs, but the tutor text is canned and won't answer other questions.</p></div>
+    <div id="fKey">
+      <label class="field"><span>API key</span><input type="password" id="key" autocomplete="off" spellcheck="false"><small id="keyHelp"></small></label>
+      <label class="field" id="fModel"><span>Model</span><input type="text" id="model" spellcheck="false"><small>Any model name your key can use.</small></label>
+    </div>
+    <div id="fAzure">
+      <label class="field"><span>Endpoint</span><input type="url" id="azEnd" placeholder="https://your-resource.openai.azure.com" spellcheck="false"></label>
+      <label class="field"><span>Deployment name</span><input type="text" id="azDep" spellcheck="false"></label>
+      <label class="field"><span>API version</span><input type="text" id="azVer" value="2024-10-21" spellcheck="false"><small>Your resource must allow browser (CORS) requests from this site's address.</small></label>
+    </div>
+    <p class="keynote">Your key is stored only for this tab and is cleared when you close it. On a shared computer, use a key you can revoke.</p>
+    <div class="acts"><button class="btn" value="cancel" type="button" id="setCancel">Cancel</button><button class="btn pri" type="submit">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="expDlg">
+  <div class="dlg">
+    <h2>Run it yourself</h2>
+    <p>Export this session as a Jupyter notebook. The first cell loads the data; every analysis follows with its explanation.</p>
+    <p><b>Google Colab:</b> open colab.research.google.com, choose File, then Upload notebook. If you used your own file, upload it from the Files panel before running the first cell.</p>
+    <div class="acts">
+      <button class="btn" type="button" id="expCopy">Copy notebook JSON</button>
+      <button class="btn pri" type="button" id="expDl">Download .ipynb</button>
+    </div>
+    <p class="note" id="expNote"></p>
+    <div class="acts"><button class="btn sm" type="button" id="expClose">Close</button></div>
+  </div>
+</dialog>
+
+<!-- Python worker: runs Pyodide off the main thread so the page stays responsive -->
+<script type="text/plain" id="wk">
+importScripts("https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js");
+const SETUP = `
+import io, json, base64
+import numpy as np
+import pandas as pd
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+plt.rcParams.update({"figure.dpi": 110, "axes.spines.top": False, "axes.spines.right": False})
+
+def _dr_figs():
+    out = []
+    for n in plt.get_fignums():
+        buf = io.BytesIO()
+        plt.figure(n).savefig(buf, format="png", bbox_inches="tight")
+        out.append(base64.b64encode(buf.getvalue()).decode())
+    plt.close("all")
+    return out
+
+def _dr_schema():
+    d = globals()["df"]
+    cols = []
+    for c in d.columns:
+        s = d[c]
+        info = {"name": str(c), "dtype": str(s.dtype), "missing": int(s.isna().sum()), "unique": int(s.nunique())}
+        if pd.api.types.is_numeric_dtype(s) and not pd.api.types.is_bool_dtype(s):
+            q = s.describe()
+            for k in ["mean", "std", "min", "50%", "max"]:
+                v = q.get(k)
+                info["median" if k == "50%" else k] = None if v is None or pd.isna(v) else round(float(v), 3)
+        elif info["unique"] <= 20 and info["unique"] < 0.5 * max(len(d), 1):
+            info["levels"] = {str(k): int(v) for k, v in s.value_counts().head(12).items()}
+        else:
+            info["withheld"] = True
+        cols.append(info)
+    head = json.loads(d.head(20).to_json(orient="split", date_format="iso"))
+    return json.dumps({"rows": int(len(d)), "cols": cols, "head": head})
+`;
+let py = null;
+const boot = (async () => {
+  postMessage({type: "status", text: "Downloading Python…"});
+  py = await loadPyodide();
+  postMessage({type: "status", text: "Loading pandas, SciPy, matplotlib…"});
+  await py.loadPackage(["numpy", "pandas", "scipy", "matplotlib"]);
+  py.runPython(SETUP);
+  postMessage({type: "ready"});
+})().catch(e => postMessage({type: "fatal", text: String(e && e.message || e)}));
+
+function cleanTb(msg) {
+  const lines = String(msg).split("\n");
+  const i = lines.findIndex(l => l.includes('File "<exec>"'));
+  return i >= 0 ? ["Traceback (most recent call last):"].concat(lines.slice(i)).join("\n").trim() : String(msg).trim();
+}
+
+onmessage = async (e) => {
+  const {id, op, code, name, buf, pkgs} = e.data;
+  try { await boot; } catch (_) {}
+  if (!py) { postMessage({id, ok: false, out: "", err: "Python failed to load."}); return; }
+  const out = [], err = [];
+  py.setStdout({batched: s => out.push(s)});
+  py.setStderr({batched: s => err.push(s)});
+  try {
+    if (op === "file") py.FS.writeFile(name, new Uint8Array(buf));
+    if (pkgs && pkgs.length) await py.loadPackage(pkgs);
+    if (code) { await py.loadPackagesFromImports(code); await py.runPythonAsync(code); }
+    const figs = py.runPython("_dr_figs()").toJs();
+    postMessage({id, ok: true, out: out.join("\n"), err: err.join("\n"), figs: Array.from(figs)});
+  } catch (x) {
+    try { py.runPython("plt.close('all')"); } catch (_) {}
+    postMessage({id, ok: false, out: out.join("\n"), err: (err.join("\n") + "\n" + cleanTb(x.message || x)).trim()});
+  }
+};
+</script>
+
+<script>window.Prism = {manual: true};</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+
+<script>
+{
+/* ================================================================
+   DataRounds: ask questions of data, get commented Python that runs
+   in the browser. Single file, no build step, no server.
+   ================================================================ */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store = {
+  get(k, d) { try { const v = sessionStorage.getItem("dr_" + k); return v === null ? d : v; } catch (_) { return d; } },
+  set(k, v) { try { sessionStorage.setItem("dr_" + k, v); } catch (_) {} }
+};
+const keep = {
+  get(k) { try { return localStorage.getItem("dr_" + k); } catch (_) { return null; } },
+  set(k, v) { try { localStorage.setItem("dr_" + k, v); } catch (_) {} }
+};
+
+/* ---------- Synthetic sample datasets (generated in Python, seeded, so notebooks reproduce them) ---------- */
+const SAMPLES = {
+  diabetes: {
+    title: "Diabetes drug trial", blurb: "240 patients · RCT · HbA1c, BP, CV events",
+    file: "diabetes_trial",
+    chips: ["Did the drug lower HbA1c more than placebo?", "Make a Table 1 of baseline characteristics by arm", "Compare time to cardiovascular event by arm with a Kaplan–Meier plot", "Is BMI correlated with baseline HbA1c?"],
+    code: `# Synthetic randomised trial: NOT real patients. Seeded so it is identical everywhere.
+import numpy as np
+import pandas as pd
+rng = np.random.default_rng(42)
+n = 240
+arm = rng.choice(["Drug", "Placebo"], n)
+age = rng.normal(58, 11, n).round().clip(25, 85).astype(int)
+sex = rng.choice(["F", "M"], n)
+bmi = rng.normal(31, 5, n).round(1).clip(18, 50)
+smoker = rng.choice(["No", "Yes"], n, p=[0.78, 0.22])
+baseline_hba1c = rng.normal(8.4, 0.9, n).round(1).clip(6.5, 12)
+hba1c_12wk = (baseline_hba1c + np.where(arm == "Drug", -0.6, -0.1) + rng.normal(0, 0.7, n)).round(1)
+sbp = rng.normal(136, 15, n).round().astype(int)
+hazard = 0.0012 * np.exp(0.03 * (age - 58) + 0.4 * (smoker == "Yes") - 0.35 * (arm == "Drug"))
+t = rng.exponential(1 / hazard)
+df = pd.DataFrame({
+    "patient_id": [f"P{i:04d}" for i in range(1, n + 1)],
+    "arm": arm, "age": age, "sex": sex, "bmi": bmi, "smoker": smoker,
+    "baseline_hba1c": baseline_hba1c, "hba1c_12wk": hba1c_12wk, "sbp": sbp,
+    "followup_days": np.minimum(t, 365).round().clip(1, 365).astype(int),
+    "cv_event": (t <= 365).astype(int),
+})
+df.loc[rng.choice(n, 14, replace=False), "hba1c_12wk"] = np.nan  # some loss to follow-up`
+  },
+  sepsis: {
+    title: "Sepsis cohort", blurb: "400 admissions · observational · lactate, SOFA, mortality",
+    file: "sepsis_cohort",
+    chips: ["Is lactate associated with 28-day mortality, adjusting for age and SOFA?", "Does mortality differ by infection source?", "Show the distribution of lactate and suggest a transformation", "Which variables predict ICU admission?"],
+    code: `# Synthetic observational cohort: NOT real patients. Seeded so it is identical everywhere.
+import numpy as np
+import pandas as pd
+rng = np.random.default_rng(7)
+n = 400
+age = rng.normal(66, 15, n).round().clip(18, 98).astype(int)
+source = rng.choice(["Lung", "Urine", "Abdomen", "Other"], n, p=[0.42, 0.28, 0.18, 0.12])
+sofa = rng.poisson(5, n).clip(0, 20)
+lactate = np.exp(rng.normal(0.85, 0.55, n) + 0.04 * sofa).round(1)
+logit = -4.2 + 0.03 * (age - 66) + 0.22 * sofa + 0.25 * lactate + np.where(source == "Abdomen", 0.4, 0)
+mortality_28d = (rng.random(n) < 1 / (1 + np.exp(-logit))).astype(int)
+icu_admit = (rng.random(n) < 1 / (1 + np.exp(-(-2.0 + 0.3 * sofa + 0.2 * lactate)))).astype(int)
+df = pd.DataFrame({
+    "admission_id": [f"A{i:05d}" for i in range(1, n + 1)],
+    "age": age, "source": source, "sofa": sofa, "lactate_mmol_l": lactate,
+    "icu_admit": icu_admit, "mortality_28d": mortality_28d,
+})
+df.loc[rng.choice(n, 22, replace=False), "lactate_mmol_l"] = np.nan  # lactate not drawn for some`
+  }
+};
+const GENERIC_CHIPS = ["Describe this dataset and check for missing data", "Which variables differ between the groups?", "Plot the distribution of each numeric variable", "What's the best way to analyse my main outcome?"];
+
+/* ---------- Demo mode: one prepared tutor turn so the flow works with no key ---------- */
+const DEMO_RESPONSE = `## Plan
+You're asking whether HbA1c fell more in the drug arm than in the placebo arm. The **outcome** is the change in HbA1c from baseline to week 12, and the **exposure** is randomised arm. Because the outcome is continuous and there are two independent groups, we'll use a **Welch two-sample t-test**, report the mean difference with a **95% confidence interval**, and add **Cohen's d** as a standardised effect size.
+
+\`\`\`python
+# ---- 0. Imports -------------------------------------------------------
+import numpy as np                 # numerical maths
+import pandas as pd                # data tables (our data is the DataFrame "df")
+from scipy import stats            # statistical tests
+import matplotlib.pyplot as plt    # plotting
+
+# Demo mode only knows this dataset, so stop early with a clear message otherwise.
+assert {"arm", "baseline_hba1c", "hba1c_12wk"} <= set(df.columns), \\
+    "Demo mode only works with the Diabetes drug trial sample dataset."
+
+# ---- 1. Build the outcome --------------------------------------------
+# Work on a copy so we never change the original data by accident.
+d = df.copy()
+# Change = follow-up minus baseline. NEGATIVE numbers mean HbA1c went DOWN (good).
+d["hba1c_change"] = d["hba1c_12wk"] - d["baseline_hba1c"]
+
+# Patients without a week-12 value can't contribute a change score.
+# Always count what you drop: if many are missing, results may be biased.
+n_missing = d["hba1c_change"].isna().sum()
+print(f"Excluded (no week-12 HbA1c): {n_missing} of {len(d)} patients")
+d = d.dropna(subset=["hba1c_change"])
+
+# ---- 2. Describe each arm --------------------------------------------
+# Look at the numbers before testing anything: n, mean and SD per group.
+summary = d.groupby("arm")["hba1c_change"].agg(n="count", mean="mean", sd="std").round(2)
+print("\\nHbA1c change by arm (percentage points):")
+print(summary)
+
+drug = d.loc[d["arm"] == "Drug", "hba1c_change"]
+placebo = d.loc[d["arm"] == "Placebo", "hba1c_change"]
+
+# ---- 3. Check assumptions --------------------------------------------
+# The t-test assumes each group's values are roughly normally distributed.
+# Shapiro-Wilk tests this: a small p-value (< 0.05) suggests NON-normality.
+# With ~100 patients per arm, the central limit theorem makes the t-test
+# robust to mild departures, so we use this as a flag, not a hard rule.
+print("\\nAssumption check: normality (Shapiro-Wilk)")
+for name, g in [("Drug", drug), ("Placebo", placebo)]:
+    w, p = stats.shapiro(g)
+    print(f"  {name:8s} W = {w:.3f}, p = {p:.3f}")
+
+# Welch's version of the t-test does NOT assume equal variances,
+# so we don't need a separate equal-variance test.
+
+# ---- 4. Welch t-test, mean difference and 95% CI ---------------------
+t, p = stats.ttest_ind(drug, placebo, equal_var=False)
+diff = drug.mean() - placebo.mean()
+
+# Standard error of the difference between two independent means
+v1, v2 = drug.var(ddof=1) / len(drug), placebo.var(ddof=1) / len(placebo)
+se = np.sqrt(v1 + v2)
+# Welch-Satterthwaite degrees of freedom (what scipy used internally)
+dof = (v1 + v2) ** 2 / (v1 ** 2 / (len(drug) - 1) + v2 ** 2 / (len(placebo) - 1))
+# 95% CI = difference +/- t-critical value x standard error
+t_crit = stats.t.ppf(0.975, dof)
+lo, hi = diff - t_crit * se, diff + t_crit * se
+
+# ---- 5. Effect size: Cohen's d ---------------------------------------
+# d = difference in means / pooled SD. Rough guide: 0.2 small, 0.5 medium, 0.8 large.
+pooled_sd = np.sqrt(((len(drug) - 1) * drug.var(ddof=1) + (len(placebo) - 1) * placebo.var(ddof=1))
+                    / (len(drug) + len(placebo) - 2))
+cohens_d = diff / pooled_sd
+
+print("\\nResult")
+print(f"  Mean difference (Drug - Placebo): {diff:.2f} points, 95% CI {lo:.2f} to {hi:.2f}")
+print(f"  Welch t = {t:.2f}, df = {dof:.1f}, p = {p:.2g}")
+print(f"  Cohen's d = {cohens_d:.2f}")
+
+# ---- 6. Plot ---------------------------------------------------------
+# A box plot shows the median, spread and outliers; dots show every patient.
+fig, ax = plt.subplots(figsize=(6, 4))
+ax.boxplot([drug, placebo], widths=0.5, showfliers=False)
+rng = np.random.default_rng(0)  # small horizontal jitter so dots don't overlap
+for i, g in enumerate([drug, placebo], start=1):
+    ax.scatter(i + rng.uniform(-0.12, 0.12, len(g)), g, s=10, alpha=0.4, color="#0b7a75")
+ax.axhline(0, color="grey", lw=1, ls="--")  # zero = no change
+ax.set_xticks([1, 2])
+ax.set_xticklabels(["Drug", "Placebo"])
+ax.set_ylabel("Change in HbA1c (percentage points)")
+ax.set_title("HbA1c change from baseline to week 12")
+plt.tight_layout()
+\`\`\`
+
+## What the code does
+1. **Builds the outcome.** A change score turns two measurements into one number per patient. It counts and drops patients without a week-12 value. Reporting that number is part of honest analysis.
+2. **Describes each arm.** Always look at n, mean and SD before running a test, so the test result can be sanity-checked.
+3. **Checks assumptions.** Shapiro–Wilk flags non-normal groups. With large groups the t-test still behaves well, which is why the code explains this instead of switching tests automatically.
+4. **Runs the Welch t-test** and builds the 95% CI by hand, so you can see where it comes from: difference ± t-critical × standard error.
+5. **Computes Cohen's d,** the size of the difference measured in standard deviations. This lets you compare effects across studies.
+6. **Plots every patient** with a box plot on top. The dashed line at zero makes "improved vs worsened" easy to see.`;
+
+const DEMO_INTERP = `## Reading the results
+*Demo mode: this walkthrough is prepared in advance. Connect an API key to get an interpretation written from your exact output.*
+
+- **Missing data.** Check the first line. If only a small fraction of patients lack a week-12 value, as here, a complete-case analysis is reasonable. If it were 20% or more, you would ask *why* they are missing and whether that differs by arm.
+- **Direction.** Both arms' mean change should be negative (HbA1c fell), with the drug arm falling more. Some fall in the placebo arm is expected from regression to the mean and trial effects.
+- **The key number is the mean difference and its 95% CI.** A negative difference favours the drug. If the whole interval sits below zero, the data are compatible only with a benefit. Then ask whether even the end of the CI closest to zero would be clinically meaningful. A 0.3-point fall in HbA1c is often cited as a minimal clinically important difference.
+- **p-value.** A very small p-value says a difference this large would be surprising if the drug did nothing. It says nothing about *how big* the effect is. That's what the CI and Cohen's d are for.
+- **Assumptions.** If Shapiro–Wilk p-values are above 0.05, there's no evidence against normality. Even if one were small, ~100 patients per arm makes the Welch t-test robust.
+- **Causation.** Arm was **randomised**, so a difference can reasonably be attributed to the drug. In observational data you could only call it an association.
+
+### Check yourself
+1. Why did we use a change score and not just compare week-12 HbA1c between arms? What would ANCOVA adjusting for baseline add?
+   Answer: Change scores remove between-patient baseline differences. ANCOVA (week-12 value ~ arm + baseline) is usually more precise and is the preferred analysis in trials.
+2. If the CI were −0.9 to −0.1, would you call the drug clinically useful?
+   Answer: It's statistically significant, but the end near zero (−0.1) is below a typical meaningful difference, so the evidence for a *clinically important* benefit is weak.`;
+
+/* ---------- State ---------- */
+const S = {
+  ready: false, busy: false, ds: null, schema: null, turns: [], convo: [], seq: 0,
+  cfg: {
+    prov: store.get("prov", "demo"), key: store.get("key", ""), model: store.get("model", ""),
+    azEnd: store.get("azEnd", ""), azDep: store.get("azDep", ""), azVer: store.get("azVer", "2024-10-21")
+  }
+};
+const DEFAULT_MODEL = {anthropic: "claude-sonnet-5-5", openai: "gpt-5"};
+const PROV_NAME = {demo: "Demo mode", anthropic: "Claude", openai: "OpenAI", azure: "Azure OpenAI"};
+
+/* ---------- Python worker plumbing ---------- */
+const worker = new Worker(URL.createObjectURL(new Blob([$("#wk").textContent], {type: "text/javascript"})));
+const pending = new Map();
+worker.onmessage = e => {
+  const m = e.data;
+  if (m.type === "status") return setPy(m.text, "busy");
+  if (m.type === "ready") { S.ready = true; setPy("Python ready", "ok"); loadSample("diabetes"); return; }
+  if (m.type === "fatal") return setPy("Python failed to load", "");
+  const p = pending.get(m.id); if (p) { pending.delete(m.id); p(m); }
+};
+const py = msg => new Promise(res => { const id = ++S.seq; pending.set(id, res); worker.postMessage({id, ...msg}, msg.buf ? [msg.buf] : []); });
+function setPy(text, cls) { $("#pytext").textContent = text; $("#pystat").className = "pill " + cls; }
+
+/* ---------- Loading data ---------- */
+async function loadSample(key) {
+  const s = SAMPLES[key];
+  await loadData({name: s.title + " (synthetic)", file: s.file + ".csv", setup: s.code, chips: s.chips, sample: key}, {code: s.code});
+}
+async function loadFile(f) {
+  if (!S.ready) return;
+  const safe = f.name.replace(/[^\w.\-]/g, "_");
+  const lower = safe.toLowerCase();
+  const excel = lower.endsWith(".xlsx");
+  const reader = excel ? `pd.read_excel(${JSON.stringify(safe)})`
+    : lower.endsWith(".tsv") ? `pd.read_csv(${JSON.stringify(safe)}, sep="\\t")`
+    : `pd.read_csv(${JSON.stringify(safe)}, sep=None, engine="python")`;
+  const setup = `import pandas as pd\n# Load your file. In Colab, upload it from the Files panel first.\ndf = ${reader}`;
+  await loadData({name: f.name, file: safe, setup, chips: GENERIC_CHIPS, sample: null},
+    {op: "file", name: "/home/pyodide/" + safe, buf: await f.arrayBuffer(), pkgs: excel ? ["openpyxl"] : [], code: `import os\nos.chdir("/home/pyodide")\n` + setup.split("\n").filter(l => !l.startsWith("#")).join("\n")});
+}
+async function loadData(ds, msg) {
+  setBusy(true);
+  $("#dsbox").innerHTML = `<div class="wait"><span class="spin"></span>Loading ${esc(ds.name)}…</div>`;
+  const r = await py(msg);
+  if (!r.ok) { $("#dsbox").innerHTML = `<p class="errmsg">Couldn't read that file.<br><span class="mono" style="font-size:13px">${esc(r.err.split("\n").pop())}</span></p>`; setBusy(false); return; }
+  const sc = await py({code: "print(_dr_schema())"});
+  S.schema = JSON.parse(sc.out);
+  S.ds = ds; S.turns = []; S.convo = [];
+  document.querySelectorAll(".sample").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.s === ds.sample)));
+  renderDataset(); renderThread(); setBusy(false); updatePriv();
+}
+
+/* ---------- Dataset panel ---------- */
+function kind(c) { return c.withheld ? ["text/ID", "txt"] : c.levels ? ["category", ""] : ["number", ""]; }
+function renderDataset() {
+  const {cols, rows, head} = S.schema;
+  const prev = head.data.slice(0, 5);
+  $("#dsbox").innerHTML = `<div class="ds">
+    <h3>${esc(S.ds.name)}</h3><p class="dims">${rows.toLocaleString()} rows · ${cols.length} columns</p>
+    <ul class="cols">${cols.map(c => { const [k, cl] = kind(c); return `<li><span class="nm">${esc(c.name)}</span><span class="tag ${cl}">${k}</span>${c.missing ? `<span class="miss">${c.missing} missing</span>` : ""}</li>`; }).join("")}</ul>
+    <details class="peek"><summary>Preview first rows (stays here)</summary>
+      <div class="scroll"><table style="border-collapse:collapse;font-size:12px;margin-top:8px"><tr>${head.columns.map(h => `<th style="text-align:left;padding:4px 8px;border-bottom:1px solid var(--line)">${esc(h)}</th>`).join("")}</tr>
+      ${prev.map(r => `<tr>${r.map(v => `<td style="padding:4px 8px;white-space:nowrap">${v === null ? "<span class=small>NaN</span>" : esc(v)}</td>`).join("")}</tr>`).join("")}</table></div>
+    </details></div>`;
+}
+function renderSamples() {
+  $("#samples").innerHTML = Object.entries(SAMPLES).map(([k, s]) => `<button class="sample" type="button" data-s="${k}" aria-pressed="false"><b>${esc(s.title)}</b><span>${esc(s.blurb)}</span></button>`).join("");
+}
+function updatePriv() {
+  const on = $("#share").checked, n = nRows();
+  $("#privnote").className = on ? "warn" : "";
+  $("#privnote").textContent = on
+    ? `On: the first ${n} raw rows are sent with every question. Columns that look like free text or IDs are dropped from those rows, but check nothing identifying remains.`
+    : "Off: the AI sees only column names, types and summary statistics. Values in free-text or ID-like columns are never sent.";
+}
+const nRows = () => Math.max(1, Math.min(20, parseInt($("#nrows").value) || 5));
+
+/* ---------- Prompts ---------- */
+function sharedSchema() {
+  return {rows: S.schema.rows, columns: S.schema.cols.map(c => { const o = {...c}; if (o.withheld) o.note = "values withheld (free text or identifier-like)"; delete o.withheld; return o; })};
+}
+function sampleRowsCsv() {
+  const {columns, data} = S.schema.head;
+  const keepIdx = columns.map((c, i) => S.schema.cols[i] && !S.schema.cols[i].withheld ? i : -1).filter(i => i >= 0);
+  const q = v => v === null ? "" : /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+  return [keepIdx.map(i => columns[i]).join(",")].concat(data.slice(0, nRows()).map(r => keepIdx.map(i => q(r[i])).join(","))).join("\n");
+}
+function systemPrompt() {
+  const rows = $("#share").checked ? `\n\nSAMPLE ROWS (first ${nRows()}, identifier-like columns removed):\n${sampleRowsCsv()}` : "\n\n(No raw rows are shared. Write code that works from the schema alone.)";
+  return `You are DataRounds, a patient biostatistics and Python tutor for medical students.
+A pandas DataFrame named \`df\` is already loaded in a browser Python session (Pyodide). Available: pandas, numpy, scipy, statsmodels, matplotlib, seaborn. No internet access. lifelines is NOT available: for survival analysis use statsmodels (SurvfuncRight, survdiff, PHReg).
+
+DATASET: ${S.ds.name}
+SCHEMA (aggregate statistics only):
+${JSON.stringify(sharedSchema())}${rows}
+
+Answer every question in exactly this structure:
+## Plan
+2 to 4 sentences: restate the question as a statistical question, name the outcome and exposure variables, the method, and why it fits.
+\`\`\`python
+<one complete, runnable script>
+\`\`\`
+## What the code does
+A short numbered walkthrough matching the numbered sections of the code.
+
+Code rules:
+- Start with imports. Never reload or recreate df. Use d = df.copy() if you modify data.
+- Split the script into numbered sections with banner comments like "# ---- 1. Build the outcome ----".
+- Comment generously in plain language for a first-year medical student: explain WHY as well as WHAT, and define each statistical term the first time it appears.
+- Print every result with a clear label and sensible rounding. Never print more than 10 raw rows.
+- Handle missing data explicitly and print how many rows were excluded and why.
+- Check the method's assumptions in code (e.g. normality, expected cell counts of at least 5, linearity, proportional hazards) and print each check. If an assumption clearly fails, use an appropriate alternative and say so.
+- Report effect sizes with 95% confidence intervals, not only p-values. Flag small samples (under 30 per group), multiple comparisons and likely confounders. Say "association", not "effect", unless the exposure was randomised.
+- At most 2 figures, with a title, labelled axes and units where known; call plt.tight_layout(). Do not call plt.show() or save files.
+- If the columns can't answer the question, say so, suggest what data would be needed, and still give code that explores what is possible.
+This is a teaching tool, not for clinical decisions.`;
+}
+const interpPrompt = (r, edited) => `Here is the output from running ${edited ? "the student's edited version of the code:\n```python\n" + edited + "\n```\nOutput" : "your code"}:
+\`\`\`
+${(r.out || "(no printed output)").slice(0, 6000)}
+\`\`\`
+${r.figs.length ? `${r.figs.length} figure(s) were produced and shown to the student.` : "No figures were produced."}
+
+Now write "## Reading the results" for the student:
+- Interpret the key numbers in plain clinical language (effect size, 95% CI, p-value), quoting the actual values above.
+- Say whether each assumption check passed and what that means for trusting the result.
+- Note the main limitations (sample size, missing data, confounding, multiple testing, generalisability).
+- End with "### Check yourself": two short questions the student should now be able to answer, each followed on the next line by "Answer:" and a brief answer.
+Do not write new code.`;
+const fixPrompt = err => `Running the code raised this error:
+\`\`\`
+${err.slice(-3000)}
+\`\`\`
+First explain in one or two sentences what went wrong, in a way a student can learn from. Then give the corrected complete script, in the same Plan / code / What the code does structure.`;
+
+/* ---------- LLM providers ---------- */
+function say(role, content) {
+  // Providers require alternating user/assistant turns: merge if the same role repeats.
+  const last = S.convo[S.convo.length - 1];
+  if (last && last.role === role) last.content += "\n\n" + content; else S.convo.push({role, content});
+}
+function history() {
+  // Keep the last ~12 messages so long sessions don't blow the context window.
+  let h = S.convo.slice(-12);
+  while (h.length && h[0].role !== "user") h = h.slice(1);
+  return h;
+}
+async function llm(kindOf) {
+  const c = S.cfg;
+  if (c.prov === "demo") { await new Promise(r => setTimeout(r, 700)); return kindOf === "interp" ? DEMO_INTERP : DEMO_RESPONSE; }
+  if (!c.key) throw new Error("Add your API key in Settings first.");
+  const msgs = history();
+  let r, j;
+  try {
+    if (c.prov === "anthropic") {
+      r = await fetch("https://api.anthropic.com/v1/messages", {method: "POST",
+        headers: {"content-type": "application/json", "x-api-key": c.key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true"},
+        body: JSON.stringify({model: c.model || DEFAULT_MODEL.anthropic, max_tokens: 4096, system: systemPrompt(), messages: msgs})});
+    } else {
+      const url = c.prov === "azure"
+        ? `${c.azEnd.replace(/\/+$/, "")}/openai/deployments/${encodeURIComponent(c.azDep)}/chat/completions?api-version=${encodeURIComponent(c.azVer)}`
+        : "https://api.openai.com/v1/chat/completions";
+      const headers = {"content-type": "application/json"};
+      if (c.prov === "azure") headers["api-key"] = c.key; else headers.Authorization = "Bearer " + c.key;
+      const body = {messages: [{role: "system", content: systemPrompt()}, ...msgs]};
+      if (c.prov === "openai") body.model = c.model || DEFAULT_MODEL.openai;
+      r = await fetch(url, {method: "POST", headers, body: JSON.stringify(body)});
+    }
+  } catch (e) {
+    throw new Error("Couldn't reach " + PROV_NAME[c.prov] + ". Check your connection" + (c.prov === "azure" ? " and that your Azure resource allows browser (CORS) requests from this site" : "") + ". If you're viewing a preview inside Claude, outside requests are blocked there: use Demo mode, or open the site from GitHub Pages.");
+  }
+  try { j = await r.json(); } catch (_) { j = {}; }
+  if (!r.ok) throw new Error(`${PROV_NAME[c.prov]} returned ${r.status}: ${j.error?.message || j.message || "request failed"}`);
+  return c.prov === "anthropic" ? (j.content || []).filter(b => b.type === "text").map(b => b.text).join("") : (j.choices?.[0]?.message?.content || "");
+}
+
+/* ---------- Turn flow: question -> code -> run -> interpretation ---------- */
+function splitCode(text) {
+  const m = /```(?:python|py)?[ \t]*\n([\s\S]*?)```/i.exec(text);
+  if (!m) return {before: text, code: "", after: ""};
+  return {before: text.slice(0, m.index), code: m[1].replace(/\s+$/, ""), after: text.slice(m.index + m[0].length)};
+}
+async function ask(question) {
+  if (S.busy || !S.ds) return;
+  const t = {id: S.turns.length, q: question, phase: "writing"};
+  S.turns.push(t); say("user", question); renderThread(); scrollToTurn(t);
+  await generate(t);
+}
+async function generate(t) {
+  setBusy(true); t.phase = "writing"; t.error = null; renderTurn(t);
+  try {
+    const text = await llm("code");
+    say("assistant", text);
+    Object.assign(t, splitCode(text));
+    t.edited = false; t.result = null; t.interp = null;
+    if (!t.code) { t.phase = "done"; renderTurn(t); setBusy(false); return; }
+    await run(t, true);
+  } catch (e) { t.phase = "failed"; t.error = e.message; renderTurn(t); setBusy(false); }
+}
+async function run(t, auto) {
+  setBusy(true); t.phase = "running"; renderTurn(t);
+  const r = await py({code: t.code});
+  t.result = r; t.ran = true;
+  if (!r.ok) { t.phase = "done"; renderTurn(t); setBusy(false); return; }
+  if (auto) await interpret(t, null); else { t.phase = "done"; renderTurn(t); setBusy(false); }
+}
+async function interpret(t, editedCode) {
+  setBusy(true); t.phase = "reading"; renderTurn(t);
+  say("user", interpPrompt(t.result, editedCode));
+  try { t.interp = await llm("interp"); say("assistant", t.interp); t.phase = "done"; }
+  catch (e) { t.error = e.message; t.phase = "done"; }
+  renderTurn(t); setBusy(false);
+}
+async function fix(t) {
+  say("user", fixPrompt(t.result.err));
+  await generate(t);
+}
+
+/* ---------- Rendering ---------- */
+function mdToHtml(src) {
+  const lines = esc(src).split("\n"); let html = "", list = null, para = [], code = null;
+  const inl = s => s.replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s).,;:!?]|$)/g, "$1<em>$2</em>");
+  const flush = () => { if (para.length) html += `<p>${inl(para.join(" "))}</p>`; para = []; };
+  const close = () => { if (list) html += `</${list}>`; list = null; };
+  for (const l of lines) {
+    if (code !== null) { if (/^```/.test(l)) { html += `<pre><code>${code.join("\n")}</code></pre>`; code = null; } else code.push(l); continue; }
+    if (/^```/.test(l)) { flush(); close(); code = []; continue; }
+    let m;
+    if ((m = /^(#{1,4})\s+(.*)/.exec(l))) { flush(); close(); html += m[1].length <= 2 ? `<h3>${inl(m[2])}</h3>` : `<h4>${inl(m[2])}</h4>`; continue; }
+    if ((m = /^\s*[-*]\s+(.*)/.exec(l)) || (m = /^\s*\d+[.)]\s+(.*)/.exec(l))) {
+      flush(); const want = /^\s*\d/.test(l) ? "ol" : "ul";
+      if (list !== want) { close(); html += `<${want}>`; list = want; }
+      html += `<li>${inl(m[1])}</li>`; continue;
+    }
+    if (!l.trim()) { flush(); close(); continue; }
+    if (list && /^\s{2,}/.test(l)) { html = html.replace(/<\/li>$/, ` ${inl(l.trim())}</li>`); continue; }
+    close(); para.push(l.trim());
+  }
+  if (code !== null) html += `<pre><code>${code.join("\n")}</code></pre>`;
+  flush(); close(); return html;
+}
+const hl = code => window.Prism && Prism.languages.python ? Prism.highlight(code, Prism.languages.python, "python") : esc(code);
+const wait = txt => `<div class="wait"><span class="spin"></span>${txt}</div>`;
+const WHO = `<div class="who"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 9h3l2-5 3 9 2-5h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Tutor</div>`;
+
+function turnHtml(t) {
+  let h = `<div class="q">${esc(t.q)}</div><div class="tutor">${WHO}`;
+  if (t.phase === "writing") return h + wait("Writing a plan and commented code…") + "</div>";
+  if (t.phase === "failed") return h + `<p class="errmsg">${esc(t.error)}</p><button class="btn sm" data-a="retry">Try again</button></div>`;
+  h += `<div class="md">${mdToHtml(t.before || "")}</div>`;
+  if (t.code) {
+    h += `<div class="codebox"><div class="codehead"><span class="fn">analysis_${t.id + 1}.py${t.edited ? " · edited" : ""}</span>
+      <button class="btn sm" data-a="copy" type="button">Copy</button>
+      <button class="btn sm" data-a="edit" type="button">${t.editing ? "Done" : "Edit"}</button>
+      <button class="btn sm pri" data-a="run" type="button" ${S.busy ? "disabled" : ""}>${t.ran ? "Run again" : "Run"}</button></div>
+      ${t.editing ? `<textarea class="edit" spellcheck="false" aria-label="Edit code">${esc(t.code)}</textarea>` : `<pre><code class="language-python">${hl(t.code)}</code></pre>`}</div>`;
+  }
+  if (t.phase === "running") h += wait("Running in your browser…");
+  if (t.result) {
+    const r = t.result;
+    if (r.ok) {
+      h += `<div class="out"><div class="lbl">Output</div>${r.out ? `<pre>${esc(r.out)}</pre>` : ""}${r.err ? `<pre class="small">${esc(r.err)}</pre>` : ""}${r.figs.map((f, i) => `<img alt="Figure ${i + 1} from the analysis" src="data:image/png;base64,${f}">`).join("")}${!r.out && !r.figs.length ? `<p class="small">The code ran but printed nothing.</p>` : ""}</div>`;
+    } else {
+      h += `<div class="out err"><div class="lbl">Error</div>${r.out ? `<pre style="background:var(--panel);color:var(--ink);margin-bottom:8px">${esc(r.out)}</pre>` : ""}<pre>${esc(r.err)}</pre>
+        <div class="acts" style="justify-content:flex-start;margin-top:10px"><button class="btn sm pri" data-a="fix" type="button" ${S.busy ? "disabled" : ""}>Ask the tutor to fix it</button></div></div>`;
+    }
+  }
+  h += `<div class="md">${mdToHtml(t.after || "")}</div>`;
+  if (t.phase === "reading") h += wait("Reading the results…");
+  if (t.interp) h += `<div class="md read">${mdToHtml(t.interp)}</div>`;
+  if (t.result && t.result.ok && t.edited && t.phase === "done" && t.needsReinterp) h += `<button class="btn sm" data-a="reinterp" type="button" ${S.busy ? "disabled" : ""}>Explain this new output</button>`;
+  if (t.error && t.phase === "done") h += `<p class="errmsg">${esc(t.error)}</p>`;
+  return h + "</div>";
+}
+function renderTurn(t) {
+  const el = document.querySelector(`[data-turn="${t.id}"]`);
+  if (el) el.innerHTML = turnHtml(t); else renderThread();
+}
+function renderThread() {
+  const th = $("#thread");
+  if (!S.turns.length) {
+    const chips = S.ds ? S.ds.chips : [];
+    th.innerHTML = `<section class="hero">
+      <h1>Ask your data a question. Get the answer and the code behind it.</h1>
+      <p>DataRounds writes a plan and well-commented Python for each question. It runs the code right here and walks you through the results the way a statistician would on rounds.</p>
+      <ol class="steps"><li><b>1 · Plan</b>Which test, and why it fits your question.</li><li><b>2 · Code</b>Commented Python that runs in this browser.</li><li><b>3 · Results</b>Effect sizes, CIs, assumptions, caveats.</li></ol>
+      <h2>${S.ds ? "Try asking" : "Loading a sample dataset…"}</h2>
+      <div class="chips">${chips.map(c => `<button class="chip" type="button" data-q="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+    </section>`;
+  } else {
+    th.innerHTML = S.turns.map(t => `<article data-turn="${t.id}" style="display:flex;flex-direction:column;gap:14px">${turnHtml(t)}</article>`).join("");
+  }
+  $("#expBtn").disabled = !S.turns.some(t => t.code);
+}
+function scrollToTurn(t) { const el = document.querySelector(`[data-turn="${t.id}"]`); if (el) el.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"}); }
+function setBusy(b) {
+  S.busy = b;
+  $("#askBtn").disabled = b || !S.ready || !S.ds;
+  document.querySelectorAll("[data-a=run],[data-a=fix],[data-a=reinterp],.sample").forEach(x => x.disabled = b);
+  $("#file").disabled = b;
+  $("#expBtn").disabled = b || !S.turns.some(t => t.code);
+}
+
+/* ---------- Notebook export ---------- */
+function notebook() {
+  const lines = s => s.split("\n").map((l, i, a) => i < a.length - 1 ? l + "\n" : l);
+  const md = s => ({cell_type: "markdown", metadata: {}, source: lines(s)});
+  const code = (s, r) => ({cell_type: "code", execution_count: null, metadata: {}, source: lines(s),
+    outputs: r && r.ok ? [...(r.out ? [{output_type: "stream", name: "stdout", text: lines(r.out + "\n")}] : []),
+      ...r.figs.map(f => ({output_type: "display_data", data: {"image/png": f, "text/plain": ["<Figure>"]}, metadata: {}}))] : []});
+  const cells = [
+    md(`# DataRounds session: ${S.ds.name}\n\nExported ${new Date().toLocaleDateString()}. Teaching material, not for clinical use. Run the cells top to bottom.`),
+    md("## Setup: load the data"), code(S.ds.setup, null)
+  ];
+  S.turns.filter(t => t.code).forEach(t => {
+    cells.push(md(`## ${t.q}\n\n${(t.before || "").trim()}`));
+    cells.push(code(t.code, t.result));
+    if ((t.after || "").trim()) cells.push(md(t.after.trim()));
+    if (t.interp) cells.push(md(t.interp.trim()));
+  });
+  return JSON.stringify({cells, metadata: {kernelspec: {name: "python3", display_name: "Python 3", language: "python"}, language_info: {name: "python"}}, nbformat: 4, nbformat_minor: 4}, null, 1);
+}
+const nbName = () => "datarounds_" + (S.ds.file || "session").replace(/\.\w+$/, "") + ".ipynb";
+
+/* ---------- Settings ---------- */
+function openSettings() {
+  const c = S.cfg, f = $("#setForm");
+  f.querySelector(`input[value="${c.prov}"]`).checked = true;
+  $("#key").value = c.key; $("#model").value = c.model; $("#azEnd").value = c.azEnd; $("#azDep").value = c.azDep; $("#azVer").value = c.azVer;
+  syncSettings(); $("#setDlg").showModal();
+}
+function syncSettings() {
+  const p = $("#setForm").querySelector("input[name=prov]:checked").value;
+  $("#fDemo").hidden = p !== "demo"; $("#fKey").hidden = p === "demo"; $("#fAzure").hidden = p !== "azure"; $("#fModel").hidden = p === "azure";
+  $("#model").placeholder = DEFAULT_MODEL[p] || "";
+  $("#keyHelp").textContent = {anthropic: "From console.anthropic.com → API keys.", openai: "From platform.openai.com → API keys.", azure: "From your Azure OpenAI resource → Keys and Endpoint."}[p] || "";
+}
+function saveSettings() {
+  const c = S.cfg;
+  c.prov = $("#setForm").querySelector("input[name=prov]:checked").value;
+  c.key = $("#key").value.trim(); c.model = $("#model").value.trim();
+  c.azEnd = $("#azEnd").value.trim(); c.azDep = $("#azDep").value.trim(); c.azVer = $("#azVer").value.trim() || "2024-10-21";
+  for (const k of ["prov", "key", "model", "azEnd", "azDep", "azVer"]) store.set(k, c[k]);
+  $("#provLabel").textContent = PROV_NAME[c.prov];
+}
+
+/* ---------- Events ---------- */
+renderSamples(); renderThread();
+$("#provLabel").textContent = PROV_NAME[S.cfg.prov];
+if (store.get("phi", "") === "x") $("#phi").hidden = true;
+$("#phiX").onclick = () => { $("#phi").hidden = true; store.set("phi", "x"); };
+if (!keep.get("ack")) { try { $("#firstDlg").showModal(); } catch (_) {} }
+$("#ackBtn").onclick = () => { keep.set("ack", "1"); $("#firstDlg").close(); };
+
+$("#samples").addEventListener("click", e => { const b = e.target.closest(".sample"); if (b && S.ready && !S.busy) loadSample(b.dataset.s); });
+$("#file").addEventListener("change", e => { const f = e.target.files[0]; if (f) loadFile(f); e.target.value = ""; });
+const drop = $("#drop");
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f && !S.busy) loadFile(f); });
+$("#share").addEventListener("change", updatePriv);
+$("#nrows").addEventListener("input", updatePriv);
+
+const q = $("#q");
+q.addEventListener("input", () => { q.style.height = "auto"; q.style.height = Math.min(q.scrollHeight, 180) + "px"; });
+q.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#askf").requestSubmit(); } });
+$("#askf").addEventListener("submit", e => { e.preventDefault(); const v = q.value.trim(); if (!v || S.busy) return; q.value = ""; q.style.height = "auto"; ask(v); });
+
+$("#thread").addEventListener("click", async e => {
+  const chip = e.target.closest(".chip");
+  if (chip && !S.busy && S.ready) return ask(chip.dataset.q);
+  const b = e.target.closest("[data-a]"); if (!b) return;
+  const t = S.turns[+b.closest("[data-turn]").dataset.turn];
+  const a = b.dataset.a;
+  if (a === "copy") { try { await navigator.clipboard.writeText(t.code); b.textContent = "Copied"; } catch (_) { b.textContent = "Select and copy"; } setTimeout(() => b.textContent = "Copy", 1600); }
+  if (a === "edit") { if (t.editing) commitEdit(t); else { t.editing = true; renderTurn(t); } }
+  if (a === "run") { if (t.editing) commitEdit(t); t.needsReinterp = t.edited; await run(t, false); }
+  if (a === "fix") await fix(t);
+  if (a === "retry") { S.convo = S.convo.filter((m, i, arr) => !(i === arr.length - 1 && m.role === "user")); say("user", t.q); await generate(t); }
+  if (a === "reinterp") { t.needsReinterp = false; await interpret(t, t.code); }
+});
+function commitEdit(t) {
+  const ta = document.querySelector(`[data-turn="${t.id}"] textarea.edit`);
+  if (ta && ta.value !== t.code) { t.code = ta.value; t.edited = true; }
+  t.editing = false; renderTurn(t);
+}
+
+$("#setBtn").onclick = openSettings;
+$("#setForm").addEventListener("change", e => { if (e.target.name === "prov") syncSettings(); });
+$("#setForm").addEventListener("submit", e => { e.preventDefault(); saveSettings(); $("#setDlg").close(); });
+$("#setCancel").onclick = () => $("#setDlg").close();
+
+$("#expBtn").onclick = () => { $("#expNote").textContent = ""; $("#expDlg").showModal(); };
+$("#expClose").onclick = () => $("#expDlg").close();
+$("#expDl").onclick = () => {
+  try {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([notebook()], {type: "application/x-ipynb+json"}));
+    a.download = nbName(); document.body.appendChild(a); a.click(); a.remove();
+    $("#expNote").textContent = "If nothing downloaded (some previews block downloads), use Copy and save the text as " + nbName() + ".";
+  } catch (_) { $("#expNote").textContent = "Download blocked here. Use Copy instead."; }
+};
+$("#expCopy").onclick = async () => {
+  try { await navigator.clipboard.writeText(notebook()); $("#expNote").textContent = "Copied. Paste into a text file named " + nbName() + "."; }
+  catch (_) { $("#expNote").textContent = "Clipboard blocked. Use Download instead."; }
+};
+}
+</script>
+</body>
+</html>
