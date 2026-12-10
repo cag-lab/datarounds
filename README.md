@@ -2,6 +2,8 @@
 
 **Live site: [cag-lab.github.io/datarounds](https://cag-lab.github.io/datarounds/)**
 
+![DataRounds answering "Did the drug lower HbA1c more than placebo?" on the synthetic diabetes trial dataset, showing the tutor's plan and commented Python code](docs/screenshot.png)
+
 Ask questions of a dataset and get a plan, well-commented Python that runs in your browser, the results, and a walkthrough of what they mean. Built as a teaching tool for medical students learning biostatistics and Python.
 
 > **Not for clinical use.** AI-written analyses can be wrong even when the code runs. Check the method, its assumptions and the interpretation before relying on any result.
